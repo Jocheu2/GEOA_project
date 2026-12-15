@@ -1,0 +1,75 @@
+# Build directories
+build*/
+cmake-build-*/
+bin/
+lib/
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Visual Studio files
+.vs/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+!CMakeLists.txt
+
+# Compiled Object files
+*.slo
+*.lo
+*.o
+*.obj
+# ...but Wavefront OBJ meshes are resources
+!game/resources/**/*.obj
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Compiled Dynamic libraries
+*.so
+*.dylib
+*.dll
+
+# Compiled Static libraries
+*.lai
+*.la
+*.a
+*.lib
+
+# Executables
+*.exe
+*.out
+*.app
+FlyTracer
+
+# Compiled shaders
+*.spv
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local tool and editor state
+.cache/
+.claude/
+.conductor/
+imgui.ini
+compile_commands.json
+CMakeUserPresets.json
+
+# Test and benchmark output: CTest logs, the image a failed golden image test rendered, benchmark results
+Testing/
+*_actual.ppm
+*.csv
+
+# Course assignment documents
+GEOA-*
