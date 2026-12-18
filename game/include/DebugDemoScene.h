@@ -26,6 +26,8 @@ private:
     bool m_paused{false};
     const TriVector m_sphereStartPosition{TriVector::Point(0.0f, 3.0f, 0.0f)};
 
+    TriVector m_PheasantPosition{ TriVector::Point(0.f, 0.f, 0.f) };
+
     uint32_t m_sphereId{0};
 
     // Debug visualization toggles

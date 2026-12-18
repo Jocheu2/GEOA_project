@@ -16,6 +16,16 @@ protected:
 	
 
 	OrbitCamera m_orbit{ TriVector::Point(0.0f, 2.0f, 0.0f), 0.0f, 0.3f, 20.0f, 5.0f, 60.0f };
+
+	TriVector m_PheasantPosition{TriVector::Point(0.f,0.f,0.f)};
+
+	float m_PheasantSpeed{ 20.f };
+
 	uint32_t m_sphereId{ 0 };
 	float m_time{ 0.0f };
+
+	bool m_MovingForward{ false };
+	bool m_MovingBackward{ false };
+	bool m_MovingLeft{ false };
+	bool m_MovingRight{ false };
 };
