@@ -8,7 +8,10 @@ void MyGameScene::OnInit() {
     AddGroundPlane(0.0f, Scene::Material::Lambert(Scene::Color::Gray()));
 
     AddPlane(Vector(10.f, 1.f, 0.f, 0.f), Scene::Material::Lambert(Scene::Color::Cyan()));
+    
     AddPlane(Vector(10.f, -1.f, 0.f, 0.f), Scene::Material::Lambert(Scene::Color::Green()));
+    AddPlane(Vector(20.f, 0.f, 0.f, 1.f), Scene::Material::Lambert(Scene::Color::Red()));
+    AddPlane(Vector(20.f, 0.f, 0.f, -1.f), Scene::Material::Lambert(Scene::Color::Yellow()));
 
     m_sphereId = AddSphere(TriVector::Point(5.0f, 1.0f, 0.0f), 1.0f, Scene::Material::Metal(Scene::Color::Red()));
     m_sphereId2 = AddSphere(TriVector::Point(5.0f, 1.0f, 0.0f), 1.0f, Scene::Material::Metal(Scene::Color::Red()));
@@ -49,7 +52,7 @@ void MyGameScene::OnUpdate(float deltaTime) {
         
     }
 
-    m_PheasantPosition = (ApplyMotor(Movement, m_PheasantPosition));
+    
     //std::cout << m_PheasantPosition << std::endl;
 
     // Every transformation is a sandwich with a motor: M X ~M
@@ -62,14 +65,16 @@ void MyGameScene::OnUpdate(float deltaTime) {
 
     int index{};
 
-    float closestDistanceToWall{m_orbit.distance};
+    float closestDistanceToWall{std::numeric_limits<float>::max()};
 
     for (auto& plane : GetSceneData().planes) {
         auto normalizedPlane = plane.plane.Normalized();
 
+        TriVector predictedNextPosition = ApplyMotor(Movement.Normalized(), m_PheasantPosition).Normalized();
+
         //get distance to a plane, used for collision
         auto distanceToPlane = abs(flyfish::GA::HodgeDual(
-            flyfish::GA::HodgeDual(normalisedPosition)^ flyfish::GA::HodgeDual(normalizedPlane)
+            flyfish::GA::HodgeDual(predictedNextPosition)^ flyfish::GA::HodgeDual(normalizedPlane)
         ));
         
         
@@ -82,17 +87,58 @@ void MyGameScene::OnUpdate(float deltaTime) {
         Motor offsetMotor = TranslationMotor(normalDirection * 5.f);
         TriVector normalOffsetPoint{ApplyMotor(offsetMotor, pointOnPlane)};
         
+        DrawDebugLine(pointOnPlane, normalOffsetPoint, Scene::Color::Red());
+
+        if (distanceToPlane < 2.f) {
+            BiVector movementLine{ BiVector::LineFromPoints(normalisedPosition, predictedNextPosition)};
+
+            if (movementLine.Norm() <= 0.00001) {
+                continue;
+            }
+            
+            movementLine.Normalize();
+
+            auto projectedMovementOntoPlane = flyfish::GA::Inner(movementLine, normalizedPlane) ^ flyfish::GA::Inverse(normalizedPlane);
+
+            DrawDebugLine(projectedMovementOntoPlane, 10.f);
+
+            //construct an ideal line
+            BiVector projectedLineDirection = BiVector{ projectedMovementOntoPlane.e23(), projectedMovementOntoPlane.e31(), projectedMovementOntoPlane.e12(),
+                0.f, 0.f, 0.f };
+
+
+            BiVector planeNormalBivector{ 0.f, 0.f, 0.f, normalDirection.e032(), normalDirection.e013(), normalDirection.e021() };
+
+            //find how big is the difference between plane normal and movement direction by utilising dot product
+            float dotNormalMovement = flyfish::GA::Inner(planeNormalBivector, movementLine);
+
+            //find the angle between the plane normal and movement direction to scale the motor by
+            auto angle = dotNormalMovement / (planeNormalBivector.Norm() * movementLine.Norm());
+
+
+            //make a translation motor in direction of the projected line
+            //deltaTime*speed/2.f is the amount of translation
+            Motor m = 1 - (deltaTime * m_PheasantSpeed * angle / 2.f) * projectedLineDirection;
+
+            Movement = m;
+
+            
+            
+            std::cout << angle << std::endl;
+            DrawDebugLine(m_PheasantPosition, pointOnPlane, Scene::Color::Gray());
+        }
         
-        DrawDebugLine( pointOnPlane, normalOffsetPoint, Scene::Color::Red());
+        
 
 
     }
-    std::cout << "Real Camera distance: " << m_orbit.distance << std::endl;
+    //std::cout << closestDistanceToWall << std::endl;
 
     DrawDebugPoint(m_PheasantPosition);
     
     
     DrawDebugLine(yAxis, 5.0f, Scene::Color::Yellow());  // Debug lines are cleared before every OnUpdate
+    m_PheasantPosition = (ApplyMotor(Movement, m_PheasantPosition));
 
     if (MeshInstance* pheasant = FindInstance("pheasant")) {
         const Motor hop = Motor::Translation(m_PheasantPosition.e032(), std::abs(std::sin(3.0f * m_time)), m_PheasantPosition.e021());
@@ -138,11 +184,16 @@ void MyGameScene::OnGui() {
 }
 
 void MyGameScene::DetermineCameraDistance(){
+    //Determine how much camera needs to adjust
+    //If the line intersects with a plane whose normal
     float closestDistanceToWall{ m_orbit.distance };
     for (const auto& plane : GetSceneData().planes) {
         auto normalizedPlane = plane.plane.Normalized();
 
+        //construct a bivector following the direction from player position to camera position
         BiVector cameraLine = BiVector::LineFromPoints(m_orbit.target.Normalized(), m_orbit.Eye().Normalized()).Normalized();
+
+        //find the point where the cameraLine intersects with a plane
         TriVector CameraIntersetionWithPlane{
             flyfish::GA::Outer(cameraLine, normalizedPlane)
         };
@@ -151,6 +202,7 @@ void MyGameScene::DetermineCameraDistance(){
             CameraIntersetionWithPlane = CameraIntersetionWithPlane.Normalized();
         }
 
+        //determine the distance from the camera target to the plane intersection
         float TargetToIntersection{
             flyfish::GA::Join(m_orbit.target.Normalized(), CameraIntersetionWithPlane).Norm()
         };
@@ -158,10 +210,10 @@ void MyGameScene::DetermineCameraDistance(){
         if (TargetToIntersection < closestDistanceToWall) {
             //determine whether the angle between camera line and normal of the plane is greater than 90 degrees
             auto normalResult = flyfish::GA::Inner(PlaneNormal(normalizedPlane), cameraLine);
+            //apply a small offset
             if (normalResult.e0() <= 0.f) {
                 m_orbit.distance = TargetToIntersection - 0.1f;
             }
-            //auto value = direction.e1() + direction.e2() + direction.e3();
 
 
         }

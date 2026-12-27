@@ -19,7 +19,7 @@ protected:
 
 	OrbitCamera m_orbit{ TriVector::Point(0.0f, 2.0f, 0.0f), 0.0f, 0.3f, 20.0f, 5.0f, 60.0f };
 
-	TriVector m_PheasantPosition{TriVector::Point(0.f,1.f,0.f)};
+	TriVector m_PheasantPosition{TriVector::Point(0.f,2.f,0.f)};
 
 	float m_PheasantSpeed{ 20.f };
 
