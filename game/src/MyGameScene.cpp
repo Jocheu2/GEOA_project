@@ -18,8 +18,11 @@ void MyGameScene::OnInit() {
     m_sphereId4 = AddSphere(TriVector::Point(5.0f, 1.0f, 0.0f), 1.0f, Scene::Material::Metal(Scene::Color::Red()));
 
     const uint32_t meshId = LoadMesh("pheasant.obj", "pheasant.png");  // From game/resources
+    fumoMeshId = LoadMesh("fumo.obj", "fumo.png");
     const uint32_t pheasantId = AddMeshInstance(meshId, m_PheasantPosition, "pheasant");
+    const uint32_t fumoId = AddMeshInstance(fumoMeshId, TriVector::Point(0.f, 0.f, 0.f), "fumo");
     GetInstance(pheasantId)->scale = 0.25f;
+    GetInstance(fumoMeshId)->scale = 8.f;
 
     AddPointLight(TriVector::Point(5.0f, 10.0f, 5.0f), Scene::Color::White(), 1.5f, 50.0f);
 
@@ -30,7 +33,11 @@ void MyGameScene::OnUpdate(float deltaTime) {
     const BiVector yAxis = BiVector::LineFromPoints(0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
     const Motor rotation = Motor::Rotation(Angle::FromRadians(m_orbit.yaw + static_cast<float>(std::numbers::pi)), yAxis);
 
+    const Motor fumoMovement = Motor::Translation(m_FumoDirection.e032() * deltaTime, m_FumoDirection.e013() * deltaTime, m_FumoDirection.e021() * deltaTime);
 
+    
+
+    m_FumoPosition = ApplyMotor(fumoMovement, m_FumoPosition);
 
     //create a motor moving that applies a transformation in corresponding direction, taking into account the yaw of the camera
     Motor Movement{Motor::Translation(0,0,0)};
@@ -52,8 +59,7 @@ void MyGameScene::OnUpdate(float deltaTime) {
         
     }
 
-    
-    //std::cout << m_PheasantPosition << std::endl;
+   
 
     // Every transformation is a sandwich with a motor: M X ~M
     if (Scene::Sphere* sphere = GetSphere(m_sphereId)) {
@@ -140,6 +146,16 @@ void MyGameScene::OnUpdate(float deltaTime) {
     DrawDebugLine(yAxis, 5.0f, Scene::Color::Yellow());  // Debug lines are cleared before every OnUpdate
     m_PheasantPosition = (ApplyMotor(Movement, m_PheasantPosition));
 
+    if (MeshInstance* fumo = FindInstance("fumo")) {
+        std::cout << m_FumoPosition << std::endl;
+        const Motor translation = Motor::Translation(m_FumoPosition.e032(), m_FumoPosition.e013(), m_FumoPosition.e021());
+
+        DrawDebugPoint(m_FumoPosition);
+
+        fumo->transform = translation;
+    }
+    
+
     if (MeshInstance* pheasant = FindInstance("pheasant")) {
         const Motor hop = Motor::Translation(m_PheasantPosition.e032(), std::abs(std::sin(3.0f * m_time)), m_PheasantPosition.e021());
         pheasant->transform = hop * rotation;  // The rightmost motor acts first: turn, then hop
@@ -173,6 +189,10 @@ void MyGameScene::OnInput(const Input& input) {
     }
     if (input.IsDown(Key::D)) {
         m_MovingRight = true;
+    }
+
+    if (input.IsDown(Key::Q)) {
+        RemoveMeshInstance(0);
     }
     
 }
@@ -214,7 +234,7 @@ void MyGameScene::DetermineCameraDistance(){
             if (normalResult.e0() <= 0.f) {
                 m_orbit.distance = TargetToIntersection - 0.1f;
             }
-
+            
 
         }
     }

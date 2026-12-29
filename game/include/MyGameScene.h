@@ -23,6 +23,10 @@ protected:
 
 	float m_PheasantSpeed{ 20.f };
 
+	uint32_t fumoMeshId{};
+	TriVector m_FumoDirection{TriVector::Direction(1.0, 1.f, 1.f)};
+	TriVector m_FumoPosition{ TriVector::Point(1.f, 0.f, 0.f)};
+
 	uint32_t m_sphereId{ 0 };
 	uint32_t m_sphereId2{ 1 };
 	uint32_t m_sphereId4{ 2 };
